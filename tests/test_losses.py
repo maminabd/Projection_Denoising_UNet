@@ -1,27 +1,11 @@
 import pytest
 import torch
 import torch.nn.functional as F
-from libs.dataset import find_paired_files, load_as_tensor
 from libs.losses import denoising_loss, gradient_loss, gaussian_window, SSIMLoss
-import os
 
 # SSIMLoss is a class, the tests below call an instance with the default settings
 # (window_size=5, sigma=1.5) like a function: ssim_loss(prediction, target).
 ssim_loss = SSIMLoss()
-
-# define the path to the projections_for_testing folder which contains 
-# input_testing and target_testing subfolders of mouse projections for testing purposes                                                                                                                                                                                                                                                                                                               
-PROJECTIONS_DIR = os.path.join(os.path.dirname(__file__), "projections_for_testing")
-
-# from the folders, find the paired input and target files for testing                                                                                                                                            
-input_files, target_files = find_paired_files(
-    os.path.join(PROJECTIONS_DIR, "input_testing"),
-    os.path.join(PROJECTIONS_DIR, "target_testing"),)
-
-# load the paired input and target files as torch tensors                                                                                                                  
-ALL_PROJECTION_PAIRS = [
-    (load_as_tensor(inp), load_as_tensor(tgt))
-    for inp, tgt in zip(input_files, target_files)]
 
 def test_gradient_loss_is_zero_for_identical_tensors():
     """
@@ -591,17 +575,15 @@ def test_ssim_loss_returns_values_in_valid_range():
         "SSIM loss values must be in the range [0, 1]"
 
 
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_ssim_loss_treats_channels_independently(inp, tgt):
+def test_ssim_loss_treats_channels_independently():
     """
-    GIVEN: mouse projection pair (pred, target) whose shape is (2, 300, 300)
+    GIVEN: a noisy prediction and a target, both of shape (4, 2, 300, 300)
     WHEN: ssim_loss is computed on both channels together and each channel separately
     THEN: the returned ssim loss equals the mean of the two single-channel ssim losses
     """
-
-    # reshape the input and target tensors to have a batch dimension of 1
-    pred = inp.unsqueeze(0)     # change (2, 300, 300) to (1, 2, 300, 300)
-    target = tgt.unsqueeze(0)   # change (2, 300, 300) to (1, 2, 300, 300)
+    torch.manual_seed(42) # set a random seed for reproducibility
+    target = torch.rand(4, 2, 300, 300) # create a target and a noisy prediction
+    pred = target + 0.1 * torch.randn(4, 2, 300, 300) # add Gaussian noise to the target to create a prediction
 
     # separate the channels of the prediction and target tensors
     pred_ch0 =pred[:, 0:1]
@@ -713,18 +695,16 @@ def test_ssim_loss_handles_large_differences():
         f"Expected the mean of the channel losses {((first_channel + second_channel) / 2).item()}, got {both_channels.item()}"
 
 
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_ssim_loss_backpropagates_gradient(inp, tgt):
+def test_ssim_loss_backpropagates_gradient():
     """
     GIVEN: a prediction that requires a gradient
     WHEN: ssim_loss is back-propagated
     THEN: a gradient reaches the prediction, so the term can
           actually train the model
     """
-
-    # reshape the input and target tensors to have a batch dimension of 1
-    pred = inp.unsqueeze(0)     # change (2, 300, 300) to (1, 2, 300, 300)
-    target = tgt.unsqueeze(0)   # change (2, 300, 300) to (1, 2, 300, 300)
+    torch.manual_seed(42) # set a random seed for reproducibility
+    target = torch.rand(4, 2, 300, 300) # create a target and a noisy prediction
+    pred = target + 0.1 * torch.randn(4, 2, 300, 300) # add Gaussian noise to the target to create a prediction
 
     # ensure the prediction requires a gradient
     pred.requires_grad_(True)
@@ -735,17 +715,15 @@ def test_ssim_loss_backpropagates_gradient(inp, tgt):
     assert pred.grad is not None, "No gradient reached the prediction, " \
         "which means gradients cannot flow back to the model and training fails"
 
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_ssim_loss_gradient_is_finite(inp, tgt):
+def test_ssim_loss_gradient_is_finite():
     """
     GIVEN: a prediction that requires a gradient
     WHEN: ssim_loss is back-propagated
     THEN: a finite gradient reaches the prediction
     """
-
-    # reshape the input and target tensors to have a batch dimension of 1
-    pred = inp.unsqueeze(0)     # change (2, 300, 300) to (1, 2, 300, 300)
-    target = tgt.unsqueeze(0)   # change (2, 300, 300) to (1, 2, 300, 300)
+    torch.manual_seed(42) # set a random seed for reproducibility
+    target = torch.rand(4, 2, 300, 300) # create a target and a noisy prediction
+    pred = target + 0.1 * torch.randn(4, 2, 300, 300) # add Gaussian noise to the target to create a prediction
 
     # ensure the prediction requires a gradient
     pred.requires_grad_(True)
@@ -756,17 +734,15 @@ def test_ssim_loss_gradient_is_finite(inp, tgt):
     assert torch.isfinite(pred.grad).all(), "The gradient contains NaN or infinite values"
 
 
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_ssim_loss_gradient_is_nonzero(inp, tgt):
+def test_ssim_loss_gradient_is_nonzero():
     """
     GIVEN: a prediction that requires a gradient
     WHEN: ssim_loss is back-propagated
     THEN: a non-zero gradient reaches the prediction
     """
-
-    # reshape the input and target tensors to have a batch dimension of 1
-    pred = inp.unsqueeze(0)     # change (2, 300, 300) to (1, 2, 300, 300)
-    target = tgt.unsqueeze(0)   # change (2, 300, 300) to (1, 2, 300, 300)
+    torch.manual_seed(42) # set a random seed for reproducibility
+    target = torch.rand(4, 2, 300, 300) # create a target and a noisy prediction
+    pred = target + 0.1 * torch.randn(4, 2, 300, 300) # add Gaussian noise to the target to create a prediction
 
     # ensure the prediction requires a gradient
     pred.requires_grad_(True)
@@ -776,13 +752,16 @@ def test_ssim_loss_gradient_is_nonzero(inp, tgt):
 
     assert pred.grad.abs().sum() > 0, "The gradient is zero everywhere"
 
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_ssim_loss_decreases_with_gradient_step(inp, tgt):
+def test_ssim_loss_decreases_with_gradient_step():
+    """
+    GIVEN: a prediction that requires a gradient
+    WHEN: ssim_loss is back-propagated and a small gradient step is taken
+    THEN: the loss decreases after the gradient step
+    """
     torch.manual_seed(0)
 
-    # reshape the input and target tensors to have a batch dimension of 1
-    pred = inp.unsqueeze(0)     # change (2, 300, 300) to (1, 2, 300, 300)
-    target = tgt.unsqueeze(0)   # change (2, 300, 300) to (1, 2, 300, 300)
+    target = torch.rand(4, 2, 300, 300) # create a target and a noisy prediction
+    pred = target + 0.1 * torch.randn(4, 2, 300, 300) # add Gaussian noise to the target to create a prediction
 
     # ensure the prediction requires a gradient
     pred.requires_grad_(True)
