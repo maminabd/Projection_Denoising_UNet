@@ -22,8 +22,8 @@ The model used in this project is a 2D UNet with residual blocks [2], where each
 
 This project has two modes: training and prediction.
 
-- **Training mode:** after downloading the dataset (see [Prepare Data](#prepare-data)), you can train the model with it. Alternatively, you can skip training and use the pre-trained model which can be downloaded from this [link](https://liveunibo-my.sharepoint.com/:u:/g/personal/mohammadamin_abdoli_studio_unibo_it/IQAZhArrk4VvQ61gbn3tCHs1AUKljKbWfupxiHWrLnK51h0) which requires 140 MB of disk space.
-- **Prediction mode:** the model predicts the denoised projections corresponding to the given noisy projections. The folder [prediction_dataset](./prediction_dataset) contains 12 pairs of noisy/noiseless projections that are used to evaluate the performance of the trained UNet. These 12 pairs are projections of 3 different mice that were not part of the training dataset, so they are completely new for the model.
+- **Training mode:** You can train the UNet model by using a dataset with the specifications described in the project. Alternatively, you can skip training and use the pre-trained model which can be downloaded from this [link](https://liveunibo-my.sharepoint.com/:u:/g/personal/mohammadamin_abdoli_studio_unibo_it/IQAZhArrk4VvQ61gbn3tCHs1AUKljKbWfupxiHWrLnK51h0) which requires 140 MB of disk space.
+- **Prediction mode:** the model predicts the denoised projections corresponding to the given noisy projections.
 
 ---
 ### Contents
@@ -58,10 +58,6 @@ Here is the directory structure of the repository:
 - [training.py](./training.py)
 - [predict.py](./predict.py)
 
-- [prediction_dataset](./prediction_dataset)
-  - [noisy projection](./prediction_dataset/noisy_projs)
-  - [ground truth](./prediction_dataset/groundtruth)
-
 - [tests](./tests)
 
   - [test_data_aug.py](tests/test_data_aug.py)
@@ -82,7 +78,7 @@ Here is the directory structure of the repository:
 In order to use this project, navigate to the directory where you want to build the project:
 
 ```bash
-cd path/to/my_projects_folder
+cd /path/to/my_projects_folder
 ```
 
 and clone the repository there:
@@ -183,7 +179,7 @@ For training the UNet model, a dataset containing 2 subfolders, "input" and "tar
 When the dataset is ready, we can train the model with the [training script](./training.py). The path to the training_dataset directory is required.
 
 ```bash
-python training.py --dataset path/to/training_dataset
+python training.py --dataset /path/to/training_dataset
 ```
 
 You can also set the following training hyperparameters or options:
@@ -205,35 +201,33 @@ Run `python training.py --help` to see the full list of training options.
 
 Here are some examples for training:
 
-The training dataset and pre-trained model are assumed to be downloaded and be located in the directory of project.
-
 For the first training:
 
 ```bash
-python training.py --dataset ./training_dataset --check_dataset 1
+python training.py --dataset /path/to/training_dataset --check_dataset 1
 ```
 
 To continue training from a checkpointed model:
 
 ```bash
-python training.py --dataset ./training_dataset --epochs 300 --resume ./pre_trained.pth
+python training.py --dataset /path/to/training_dataset --epochs 300 --resume /path/to/pre_trained.pth
 ```
 
 To monitor save the results of training more frequently, you can set lower values for plot_every and save_model_every.
 
 
 ```bash
-python training.py --dataset ./training_dataset --plot_every 5 --save_model_every 10
+python training.py --dataset /path/to/training_dataset --plot_every 5 --save_model_every 10
 ```
 
 The remaining settings (learning rate, scheduler parameters and validation fraction) are constants at the top of [training.py](./training.py). The random seeds are fixed (`SEED` in [training.py](training.py)), so a training is replicable.
 
 ---
 ### Prediction
-Once a UNet model with is trained, we can use it to denoise unseen mouse projections with the same Poisson noise that the training dataset projections have. To do so, run the [predict script](./predict.py), which requires path to the folder of noisy projections, path to the folder of the corresponding noiseless ground truth for the evaluation and path to the trained model file (.pth). The following command denoises the projection samples provided in [prediction_dataset folder](./prediction_dataset) using a trained model.
+Once a UNet model with is trained, we can use it to denoise any unseen mouse projections with the same Poisson noise that the training dataset projections have. To do so, run the [predict script](./predict.py), which requires path to the folder of noisy projections, path to the folder of the corresponding noiseless ground truth for the evaluation and path to the trained model file (.pth). The following command denoises projection samples located in a directory by using a pre-trained model.
 
 ```bash
-python predict.py --noisy ./prediction_dataset/noisy_projs --groundtruth ./prediction_dataset/groundtruth --model ./pre_trained.pth
+python predict.py --noisy /path/to/noisy_projs --groundtruth /path/to/groundtruth --model /path/to/pre_trained.pth
 ```
 
 The [predict.py](./predict.py) saves the denoised projections in the output directory and also compares the denoised projections with the noiseless ones and saves the comparison results as a picture. For this, you can also set the directory where denoised `.npy` files and the comparison pictures are saved by using `--output`  (default: `--output ./predicted_results`).
@@ -241,7 +235,7 @@ The [predict.py](./predict.py) saves the denoised projections in the output dire
 ---
 #### Prediction Results
 
-The 12 pairs of projections in [prediction_dataset](./prediction_dataset) were denoised with the trained model. The mean absolute difference between the denoised and the ground truth projections, averaged over the 12 evaluation files, is: 
+The trained model was evaluated on a set of 12 pairs of projections. The mean absolute difference between the denoised and the ground truth projections, averaged over the 12 evaluation files, is: 
 
 
 | **Channel** | **Mean absolute difference** |
