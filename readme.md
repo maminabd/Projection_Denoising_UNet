@@ -63,7 +63,7 @@ Here is the directory structure of the repository:
   - [ground truth](./prediction_dataset/groundtruth)
 
 - [tests](./tests)
-  - [projections for testing](./tests/projections_for_testing)
+
   - [test_data_aug.py](tests/test_data_aug.py)
   - [test_dataset.py](tests/test_dataset.py)
   - [test_losses.py](tests/test_losses.py)
@@ -130,7 +130,7 @@ The minimum versions of the libraries are written in [requirements.txt](./requir
 
 ---
 ### Testing
-The tests are in the [tests](./tests/) directory. Each file tests the module with the corresponding name in [libs](./libs). They are written with [pytest](https://docs.pytest.org/), which is already installed via requirements.txt, and they do not require a GPU. Most of the tests generate the files they need in a temporary directory, and some of them need real projections, for which they use the mouse projections in the [projections_for_testing](./tests/projections_for_testing) folder.
+The tests are in the [tests](./tests/) directory. Each file tests the module with the corresponding name in [libs](./libs). They are written with [pytest](https://docs.pytest.org/), which is already installed via requirements.txt, and they do not require a GPU. The tests create the simple synthetic data it needs and in some cases they generate the files they need in a temporary directory
 
 To run the whole group of tests from the main repository root you need to execute:
 
@@ -176,21 +176,7 @@ For this project, the tests cover 100% of included codes in `libs/`.
 
 ---
 ### Prepare Dataset
-For training the UNet model, a dataset containing 2 subfolders, "input" and "target" is expected. Each subfolder should contain mouse projection `.npy` files at different angles. The `.npy` file in the "input" folder must correspond to a `.npy` file in the "target" folder with the same name.
-
-The dataset containing 5400 pairs of projections of 15 different mice can be downloaded from this [link](https://liveunibo-my.sharepoint.com/:u:/g/personal/mohammadamin_abdoli_studio_unibo_it/IQCQOj_Bmr09QbBFEW7XAaVLASqEqncbQQq4b3usm4rdPyU). When the download is finished, a `.tar.xz` file called "training_dataset" with size 2.7 GB is created in the download directory. Navigate to that directory:
-
-```bash
-cd path/to/download/directory
-```
-
-Then decompress the file with the following command (note that the decompressed training_dataset folder needs 7.2 GB of disk space):
-
-```bash
-tar -xvf training_dataset.tar.xz
-```
-
-Each `.npy` file is a CBCT projection of a mouse in frontal (coronal) plane, with shape `(300, 300, 2)`. The last axis is the two channels: index 0 is LE (Low Energy projection) and index 1 is HE (High Energy projection). All projections are already normalized to the `[0, 1]` range. The `float32` (32-bit floating point numbers) format was chosen for projection files because PyTorch works natively with it (it is the default data type of its tensors and models, so no further conversions are needed), and it gives a good precision for the intensities in `[0, 1]` for its size, using half of the memory of `float64`.
+For training the UNet model, a dataset containing 2 subfolders, "input" and "target" is expected. Each subfolder should contain mouse projection `.npy` files at different angles. The `.npy` file in the "input" must correspond to a `.npy` file in the "target" folder with the same name. Each `.npy` file of dataset should be a CBCT projection of a mouse in frontal (coronal) plane, with shape `(300, 300, 2)`. The last axis is the two channels: index 0 is LE (Low Energy projection) and index 1 is HE (High Energy projection). All projections should be normalized to the `[0, 1]` range. The format of `.npy` should be `float32` (32-bit floating point numbers) because PyTorch works natively with it (it is the default data type of its tensors and models, so no further conversions are needed), and it gives a good precision for the intensities in `[0, 1]` for its size, using half of the memory of `float64`.
 
 ---
 ### Training
