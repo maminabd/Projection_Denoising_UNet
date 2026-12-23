@@ -1,23 +1,6 @@
-
-import os
 import torch
 from libs.data_augmentation import rotation_augmentation, flipping_augmentation
-from libs.dataset import load_as_tensor, find_paired_files
 import pytest
-
-# define the path to the projections_for_testing folder which contains 
-# input_testing and target_testing subfolders of mouse projections for testing purposes                                                                                                                                                                                                                                                                                                               
-PROJECTIONS_DIR = os.path.join(os.path.dirname(__file__), "projections_for_testing")
-
-# from the folders, find the paired input and target files for testing                                                                                                                                            
-input_files, target_files = find_paired_files(
-    os.path.join(PROJECTIONS_DIR, "input_testing"),
-    os.path.join(PROJECTIONS_DIR, "target_testing"),)
-
-# load the paired input and target files as torch tensors                                                                                                                  
-ALL_PROJECTION_PAIRS = [
-    (load_as_tensor(inp), load_as_tensor(tgt))
-    for inp, tgt in zip(input_files, target_files)]
 
 # define the rotation angles parameter for the tests
 ROTATION_KS = [1, 2, 3] # Rotation angles: k=1: 90° , k=2: 180° , k=3: 270°
@@ -25,20 +8,20 @@ ROTATION_KS = [1, 2, 3] # Rotation angles: k=1: 90° , k=2: 180° , k=3: 270°
 # define the flip types parameter for the tests
 FLIP_TYPES = [0, 1, 2] # Flip types: 0: horizontal , 1: vertical , 2: both
 
-
 # ----------------------------------------------------
 # tests for rotation_augmentation function
 # ----------------------------------------------------
 
 @pytest.mark.parametrize("k", ROTATION_KS)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_rotation_returns_tensor(inp, tgt, k):
+def test_rotation_returns_tensor(k):
 
     """
     GIVEN: mouse input and target projection
     WHEN: the rotation_augmentation is applied
     THEN: it returns two torch tensors
     """
+    inp = torch.full((2, 300, 300), 0.5)
+    tgt = torch.full((2, 300, 300), 0.5)
 
     inp_aug, tgt_aug = rotation_augmentation(inp, tgt, k)
     
@@ -46,26 +29,28 @@ def test_rotation_returns_tensor(inp, tgt, k):
     assert isinstance(tgt_aug, torch.Tensor), f"Expected rotation_augmentation returns a tensor, got {type(tgt_aug)}"
 
 @pytest.mark.parametrize("k", ROTATION_KS)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_rotation_output_is_float32(inp, tgt, k):
+def test_rotation_output_is_float32(k):
     """
     GIVEN: mouse input and target projection, both float32
     WHEN: the rotation_augmentation is applied
     THEN: both outputs are float32 as well
     """
+    inp = torch.full((2, 300, 300), 0.5, dtype=torch.float32)
+    tgt = torch.full((2, 300, 300), 0.5, dtype=torch.float32)
 
     inp_aug, tgt_aug = rotation_augmentation(inp, tgt, k)
     assert inp_aug.dtype == torch.float32, f"Expected rotation_augmentation returns a float32, got {inp_aug.dtype}"
     assert tgt_aug.dtype == torch.float32, f"Expected rotation_augmentation returns a float32, got {tgt_aug.dtype}"
 
 @pytest.mark.parametrize("k", ROTATION_KS)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_rotation_output_has_the_shape_of_original_ones(inp, tgt, k):
+def test_rotation_output_has_the_shape_of_original_ones(k):
     """
     GIVEN: mouse input and target projection of shape (2, 300, 300)
     WHEN: the rotation_augmentation is applied
     THEN: both outputs keep the shape (2, 300, 300)
     """
+    inp = torch.full((2, 300, 300), 0.5)
+    tgt = torch.full((2, 300, 300), 0.5)
     
     inp_aug, tgt_aug = rotation_augmentation(inp, tgt, k)
     assert inp_aug.shape == inp.shape, \
@@ -75,14 +60,16 @@ def test_rotation_output_has_the_shape_of_original_ones(inp, tgt, k):
 
 
 @pytest.mark.parametrize("k", ROTATION_KS)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_rotation_function_keeps_minimum_of_original_ones(inp, tgt, k):
+def test_rotation_function_keeps_minimum_of_original_ones(k):
     """
     GIVEN: mouse input and target projection
     WHEN: the rotation_augmentation is applied
     THEN: After rotation, minimum of output value are the same as the input ones
           (rotation only moves the pixels)
     """
+    torch.manual_seed(42) # set a random seed for reproducibility
+    tgt = torch.rand(2, 300, 300) # create a target and a noisy input
+    inp = tgt + 0.1 * torch.randn(2, 300, 300) # add Gaussian noise to the target to create an input
 
     inp_aug, tgt_aug = rotation_augmentation(inp, tgt, k)
 
@@ -94,14 +81,16 @@ def test_rotation_function_keeps_minimum_of_original_ones(inp, tgt, k):
 
 
 @pytest.mark.parametrize("k", ROTATION_KS)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_rotation_function_keeps_maximum_of_original_ones(inp, tgt, k):
+def test_rotation_function_keeps_maximum_of_original_ones(k):
     """
     GIVEN: mouse input and target projection
     WHEN: the rotation_augmentation is applied
     THEN: After rotation, maximum of output value are the same as the input ones
           (rotation only moves the pixels)
     """
+    torch.manual_seed(42) # set a random seed for reproducibility
+    tgt = torch.rand(2, 300, 300) # create a target and a noisy input
+    inp = tgt + 0.1 * torch.randn(2, 300, 300) # add Gaussian noise to the target to create an input
 
     inp_aug, tgt_aug = rotation_augmentation(inp, tgt, k)
 
@@ -113,14 +102,16 @@ def test_rotation_function_keeps_maximum_of_original_ones(inp, tgt, k):
 
 
 @pytest.mark.parametrize("k", ROTATION_KS)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_rotation_function_keeps_mean_intensity_of_original_ones(inp, tgt, k):
+def test_rotation_function_keeps_mean_intensity_of_original_ones(k):
     """
     GIVEN: mouse input and target projection
     WHEN: the rotation_augmentation is applied
     THEN: After rotation, mean intensity of output values are the same as the input ones
           (rotation only moves the pixels)
     """
+    torch.manual_seed(42) # set a random seed for reproducibility
+    tgt = torch.rand(2, 300, 300) # create a target and a noisy input
+    inp = tgt + 0.1 * torch.randn(2, 300, 300) # add Gaussian noise to the target to create an input
 
     inp_aug, tgt_aug = rotation_augmentation(inp, tgt, k)
 
@@ -132,14 +123,17 @@ def test_rotation_function_keeps_mean_intensity_of_original_ones(inp, tgt, k):
 
 
 @pytest.mark.parametrize("k", ROTATION_KS)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_data_aug_input_and_target_get_the_same_transformation(inp, tgt, k):
+def test_data_aug_input_and_target_get_the_same_transformation(k):
     """
     GIVEN: the same projections are used as input and as target
     WHEN: the rotation_augmentation is applied
     THEN: both rotated input and target are similar to each other, 
           so a pair is rotated in the same way
     """
+
+    torch.manual_seed(42) # set a random seed for reproducibility
+    tgt = torch.rand(2, 300, 300) # create a target and a noisy input
+    inp = tgt + 0.1 * torch.randn(2, 300, 300) # add Gaussian noise to the target to create an input
 
     # the intesity values of inp and tgt are different because inp has noise (test would fail)
     # so we use inp as tgt to just check if the same rotation is applied to both
@@ -183,44 +177,73 @@ def test_rotation_respects_the_channels_order(k):
         ])
     ), "rotation changes the channels order of target"
 
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_rotation_no_loss_of_body_texture(inp, tgt, k=1):
+
+
+def test_rotation_no_loss_of_body_texture2():
     """
-    GIVEN: the mouse projections are used as input and as target
-    WHEN: the rotation_augmentation is applied
-    THEN: the projection after rotating 360 degrees (4 times 90 degrees) 
-          is identical to the original projection,
+    GIVEN: a noiseless target projection containing a centered oval (represents a mouse) 
+           whose vertical radius 100, horizontal radius 50, interior value 0.5, periphery value 1.0, 
+           and a noisy input projection created by adding Gaussian noise (std 0.1) to the target
+    WHEN: rotation_augmentation is applied stepwise 4 times by 90 degrees (360 degrees total)
+    THEN: the final target and input projections are identical to their original versions,
 
     Further explanation:
 
-        after rotating projections 4 times 90 degrees stepwise, if any part of the mouse body goes outside in any 90 degrees rotation,
-        that lost region cannot be recovered anymore, and after 4 times 90 degrees rotation, when it get to the initial form, 
-        there shouldn't be any difference between the original and the final rotated projection.
+        after rotating projections 4 times 90 degrees stepwise, if any part of the oval goes outside
+        in any 90 degrees rotation, that lost region cannot be recovered anymore, and after 4 times 90 degrees
+        rotation, when it get to the initial form, there shouldn't be any difference between the original
+        and the final rotated projection.
     """
 
-    number_rotate = 4 # 360/90 = 4 times rotation for a full circle rotation
-    inp_original = inp
-    tgt_original = tgt
+    torch.manual_seed(42)  # set a random seed for reproducibility
+
+    height, width = 300, 300
+
+    # Create a centered oval shape in the target projection
+    y, x = torch.meshgrid(
+        torch.arange(height, dtype=torch.float32),
+        torch.arange(width, dtype=torch.float32),
+        indexing="ij",
+    )
+    cy, cx = height / 2.0, width / 2.0 # center of the oval ()mouse
+    ry, rx = 100.0, 50.0  # vertical radius = 100, horizontal radius = 50 (appoximate mouse body size in pixels)
+    border_thickness = 2.0  # periphery band width in normalized ellipse units
+
+    ellipse_dist = torch.sqrt(((y - cy) / ry) ** 2 + ((x - cx) / rx) ** 2) # normalized distance from the center of the oval
+    inside_mask = ellipse_dist <= 1.0 # mask for the interior of the oval
+    periphery_mask = (ellipse_dist > (1.0 - border_thickness / min(ry, rx))) & inside_mask # mask for the periphery of the oval
+
+    oval = torch.zeros((height, width), dtype=torch.float32) # create a noiseless target projection with the oval shape
+    oval[inside_mask] = 0.5 # interior value of the oval
+    oval[periphery_mask] = 1.0 # periphery value of the oval
+
+    tgt = oval.unsqueeze(0).expand(2, -1, -1)  # noiseless target (2, 300, 300)
+    inp = tgt + 0.1 * torch.randn(2, 300, 300)  # noisy input
+
+    number_rotate = 4  # 360/90 = 4 times rotation for a full circle rotation
+    inp_original = inp # store the original input projection before rotation
+    tgt_original = tgt # store the original target projection before rotation
     for _ in range(number_rotate):
-        inp_aug, tgt_aug = rotation_augmentation(inp, tgt, 1) # rotate 90 degrees each time
+        inp_aug, tgt_aug = rotation_augmentation(inp, tgt, 1)  # rotate 90 degrees each time
         inp = inp_aug
         tgt = tgt_aug
 
     assert torch.equal(inp, inp_original), "Some part of the mouse body is lost after rotating the projections"
-    assert torch.equal(tgt, tgt_original), "Some part of the mouse body is lost after rotating the projections"     
+    assert torch.equal(tgt, tgt_original), "Some part of the mouse body is lost after rotating the projections"
 
 # ----------------------------------------------------
 # tests for flipping_augmentation function
 # ----------------------------------------------------
 
 @pytest.mark.parametrize("flip_type", FLIP_TYPES)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_flipping_returns_tensor(inp, tgt, flip_type):
+def test_flipping_returns_tensor(flip_type):
     """
     GIVEN: mouse input and target projection
     WHEN: the flipping_augmentation is applied
     THEN: it returns two torch tensors
     """
+    inp = torch.full((2, 300, 300), 0.5)
+    tgt = torch.full((2, 300, 300), 0.5)
 
     inp_aug, tgt_aug = flipping_augmentation(inp, tgt, flip_type)
 
@@ -228,26 +251,28 @@ def test_flipping_returns_tensor(inp, tgt, flip_type):
     assert isinstance(tgt_aug, torch.Tensor), f"Expected flipping_augmentation returns a tensor, got {type(tgt_aug)}"
 
 @pytest.mark.parametrize("flip_type", FLIP_TYPES)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_flipping_output_is_float32(inp, tgt, flip_type):
+def test_flipping_output_is_float32(flip_type):
     """
     GIVEN: mouse input and target projection, both float32
     WHEN: the flipping_augmentation is applied
     THEN: both outputs are float32 as well
     """
+    inp = torch.full((2, 300, 300), 0.5, dtype=torch.float32)
+    tgt = torch.full((2, 300, 300), 0.5, dtype=torch.float32)
 
     inp_aug, tgt_aug = flipping_augmentation(inp, tgt, flip_type)
     assert inp_aug.dtype == torch.float32, f"Expected flipping_augmentation returns a float32, got {inp_aug.dtype}"
     assert tgt_aug.dtype == torch.float32, f"Expected flipping_augmentation returns a float32, got {tgt_aug.dtype}"
 
 @pytest.mark.parametrize("flip_type", FLIP_TYPES)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_flipping_output_has_the_shape_of_original_ones(inp, tgt, flip_type):
+def test_flipping_output_has_the_shape_of_original_ones(flip_type):
     """
     GIVEN: mouse input and target projection of shape (2, 300, 300)
     WHEN: the flipping_augmentation is applied
     THEN: both outputs keep the shape (2, 300, 300)
     """
+    inp = torch.full((2, 300, 300), 0.5)
+    tgt = torch.full((2, 300, 300), 0.5)
 
     inp_aug, tgt_aug = flipping_augmentation(inp, tgt, flip_type)
     assert inp_aug.shape == inp.shape, \
@@ -257,14 +282,16 @@ def test_flipping_output_has_the_shape_of_original_ones(inp, tgt, flip_type):
         f"Expected flipping_augmentation returns a shape {tuple(tgt.shape)}, got {tuple(tgt_aug.shape)}"
 
 @pytest.mark.parametrize("flip_type", FLIP_TYPES)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_flipping_function_keeps_minimum_of_original_ones(inp, tgt, flip_type):
+def test_flipping_function_keeps_minimum_of_original_ones(flip_type):
     """
     GIVEN: mouse input and target projection
     WHEN: the flipping_augmentation is applied
     THEN: After flipping, minimum of output value are the same as the input ones
           (flipping only moves the pixels)
     """
+    torch.manual_seed(42) # set a random seed for reproducibility
+    tgt = torch.rand(2, 300, 300) # create a target and a noisy input
+    inp = tgt + 0.1 * torch.randn(2, 300, 300) # add Gaussian noise to the target to create an input
 
     inp_aug, tgt_aug = flipping_augmentation(inp, tgt, flip_type)
 
@@ -276,14 +303,16 @@ def test_flipping_function_keeps_minimum_of_original_ones(inp, tgt, flip_type):
 
 
 @pytest.mark.parametrize("flip_type", FLIP_TYPES)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_flipping_function_keeps_maximum_of_original_ones(inp, tgt, flip_type):
+def test_flipping_function_keeps_maximum_of_original_ones(flip_type):
     """
     GIVEN: mouse input and target projection
     WHEN: the flipping_augmentation is applied
     THEN: After flipping, maximum of output value are the same as the input ones
           (flipping only moves the pixels)
     """
+    torch.manual_seed(42) # set a random seed for reproducibility
+    tgt = torch.rand(2, 300, 300) # create a target and a noisy input
+    inp = tgt + 0.1 * torch.randn(2, 300, 300) # add Gaussian noise to the target to create an input
 
     inp_aug, tgt_aug = flipping_augmentation(inp, tgt, flip_type)
 
@@ -295,14 +324,16 @@ def test_flipping_function_keeps_maximum_of_original_ones(inp, tgt, flip_type):
 
 
 @pytest.mark.parametrize("flip_type", FLIP_TYPES)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_flipping_function_keeps_mean_intensity_of_original_ones(inp, tgt, flip_type):
+def test_flipping_function_keeps_mean_intensity_of_original_ones(flip_type):
     """
     GIVEN: mouse input and target projection
     WHEN: the flipping_augmentation is applied
     THEN: After flipping, mean intensity of output values are the same as the input ones
           (flipping only moves the pixels)
     """
+    torch.manual_seed(42) # set a random seed for reproducibility
+    tgt = torch.rand(2, 300, 300) # create a target and a noisy input
+    inp = tgt + 0.1 * torch.randn(2, 300, 300) # add Gaussian noise to the target to create an input
 
     inp_aug, tgt_aug = flipping_augmentation(inp, tgt, flip_type)
 
@@ -314,13 +345,16 @@ def test_flipping_function_keeps_mean_intensity_of_original_ones(inp, tgt, flip_
 
 
 @pytest.mark.parametrize("flip_type", FLIP_TYPES)
-@pytest.mark.parametrize("inp, tgt", ALL_PROJECTION_PAIRS)
-def test_flipping_input_and_target_get_the_same_transformation(inp, tgt, flip_type):
+def test_flipping_input_and_target_get_the_same_transformation(flip_type):
     """
     GIVEN: the same projections are used as input and as target
     WHEN: the flipping_augmentation is applied
     THEN: both outputs (input and target) are identical, so a pair are flipped in the same way
     """
+
+    torch.manual_seed(42) # set a random seed for reproducibility
+    tgt = torch.rand(2, 300, 300) # create a target and a noisy input
+    inp = tgt + 0.1 * torch.randn(2, 300, 300) # add Gaussian noise to the target to create an input
 
     # the intesity values of inp and tgt are different because inp has noise (test would fail)
     # so we use inp as tgt to just check if the same flip is applied to both
