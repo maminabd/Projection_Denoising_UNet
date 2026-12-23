@@ -3,23 +3,11 @@ import os
 import numpy as np
 import pytest
 from libs.dataset import (check_files, find_paired_files, split_files, 
-                          collate_batch, collate_augmented_batch, load_as_tensor)
+                          collate_batch, collate_augmented_batch)
 import torch
 import random
 
 IMAGE_SHAPE = (300, 300, 2)  # (H, W, C) for each single projection. This is constant for this work.
-
-# define the path to the projections_for_testing folder which contains 
-# input_testing and target_testing subfolders of mouse projections for testing purposes                                                                                                                                                                                                                                                                                                               
-PROJECTIONS_DIR = os.path.join(os.path.dirname(__file__), "projections_for_testing")
-
-# from the folders, find the paired input and target files for testing                                                                                                                                            
-input_files, target_files = find_paired_files(
-    os.path.join(PROJECTIONS_DIR, "input_testing"),
-    os.path.join(PROJECTIONS_DIR, "target_testing"),)
-
-# create a list of touples from the paired input and target file paths
-ALL_PATH_PAIRS = list(zip(input_files, target_files)) 
 
 # define the rotation angles parameter for the tests
 ROTATION_KS = [1, 2, 3] # Rotation angles: k=1: 90° , k=2: 180° , k=3: 270°
@@ -39,7 +27,7 @@ def test_check_files_accepts_valid_files(tmp_path):
     input_dir.mkdir(parents=True, exist_ok=True)
     input_list = []
     for i in range(2):
-        input_path = input_dir / f"mouse_{i}.npy"
+        input_path = input_dir / f"proj_{i}.npy"
         np.save(input_path, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
         input_list.append(str(input_path))
 
@@ -47,7 +35,7 @@ def test_check_files_accepts_valid_files(tmp_path):
     target_dir.mkdir(parents=True, exist_ok=True)
     target_list = []
     for i in range(2):
-        target_path = target_dir / f"mouse_{i}.npy"
+        target_path = target_dir / f"proj_{i}.npy"
         np.save(target_path, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
         target_list.append(str(target_path))
 
@@ -66,13 +54,13 @@ def test_check_files_invalid_intensity_values_raises_for_inputs(tmp_path):
     # create directories and save the .npy files
     input_dir = tmp_path / "input_data"
     input_dir.mkdir(parents=True, exist_ok=True)
-    input_path = input_dir / "mouse_1.npy"
+    input_path = input_dir / "proj_1.npy"
     input_path_str = str(input_path)
     np.save(input_path, np.full(IMAGE_SHAPE, 1.5, dtype=np.float32)) # values outside range [0, 1]
 
     target_dir = tmp_path / "target_data"
     target_dir.mkdir(parents=True, exist_ok=True)
-    target_path = target_dir / "mouse_1.npy"
+    target_path = target_dir / "proj_1.npy"
     target_path_str = str(target_path)
     np.save(target_path, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32)) # values inside range [0, 1]
       
@@ -92,13 +80,13 @@ def test_check_files_invalid_intensity_values_raises_for_targets(tmp_path):
     # create directories and save the .npy files
     input_dir = tmp_path / "input_data"
     input_dir.mkdir(parents=True, exist_ok=True)
-    input_path = input_dir / "mouse_1.npy"
+    input_path = input_dir / "proj_1.npy"
     input_path_str = str(input_path)
     np.save(input_path, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32)) # values inside range [0, 1]
 
     target_dir = tmp_path / "target_data"
     target_dir.mkdir(parents=True, exist_ok=True)
-    target_path = target_dir / "mouse_1.npy"
+    target_path = target_dir / "proj_1.npy"
     target_path_str = str(target_path)
     np.save(target_path, np.full(IMAGE_SHAPE, 1.5, dtype=np.float32)) # values outside range [0, 1]
         
@@ -119,7 +107,7 @@ def test_check_files_length_mismatch_raises(tmp_path):
     input_dir.mkdir(parents=True, exist_ok=True)
     input_files = []
     for i in range(3):
-        path = input_dir / f"mouse_{i}.npy"
+        path = input_dir / f"proj_{i}.npy"
         np.save(path, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
         input_files.append(str(path))
 
@@ -127,7 +115,7 @@ def test_check_files_length_mismatch_raises(tmp_path):
     target_dir.mkdir(parents=True, exist_ok=True)
     target_files = []
     for i in range(2):
-        path = target_dir / f"mouse_{i}.npy"
+        path = target_dir / f"proj_{i}.npy"
         np.save(path, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
         target_files.append(str(path))
 
@@ -147,13 +135,13 @@ def test_check_files_wrong_shape_raises_for_inputs(tmp_path):
     # create directories and save the .npy files
     input_dir = tmp_path / "input_data"
     input_dir.mkdir(parents=True, exist_ok=True)
-    input_path = input_dir / "mouse_1.npy"
+    input_path = input_dir / "proj_1.npy"
     input_list = [str(input_path)]
     np.save(input_path, np.full((300, 300), 0.5, dtype=np.float32))  # wrong shape
 
     target_dir = tmp_path / "target_data"
     target_dir.mkdir(parents=True, exist_ok=True)
-    target_path = target_dir / "mouse_1.npy"
+    target_path = target_dir / "proj_1.npy"
     target_list = [str(target_path)]
     np.save(target_path, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))  # correct shape
 
@@ -172,13 +160,13 @@ def test_check_files_wrong_shape_raises_for_targets(tmp_path):
     # create directories and save the .npy files
     input_dir = tmp_path / "input_data"
     input_dir.mkdir(parents=True, exist_ok=True)
-    input_path = input_dir / "mouse_1.npy"
+    input_path = input_dir / "proj_1.npy"
     input_list = [str(input_path)]
     np.save(input_path, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))  # wrong shape
 
     target_dir = tmp_path / "target_data"
     target_dir.mkdir(parents=True, exist_ok=True)
-    target_path = target_dir / "mouse_1.npy"
+    target_path = target_dir / "proj_1.npy"
     target_list = [str(target_path)]
     np.save(target_path, np.full((300, 300), 0.5, dtype=np.float32))  # correct shape
 
@@ -202,11 +190,11 @@ def test_find_paired_files_missing_npyfiles_raises_for_input(tmp_path):
 
     # save the .npy files in the directories
     # input directory has no .npy files, but has a .txt file
-    (input_dir / "mouse.txt").write_text("hello world\n")
+    (input_dir / "proj.txt").write_text("hello world\n")
 
     # target directory has .npy files
-    np.save(target_dir / "mouse_1.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(target_dir / "mouse_2.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(target_dir / "proj_1.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(target_dir / "proj_2.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
 
     with pytest.raises(FileNotFoundError, match="No files"):
         find_paired_files(str(input_dir), str(target_dir))
@@ -228,11 +216,11 @@ def test_find_paired_files_missing_npyfiles_raises_for_target(tmp_path):
 
     # save the .npy files in the directories
     # input directory has .npy files
-    np.save(input_dir / "mouse_1.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(input_dir / "mouse_2.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(input_dir / "proj_1.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(input_dir / "proj_2.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
 
     # target directory has no .npy files, but has a .txt file
-    (target_dir / "mouse.txt").write_text("hello world\n")
+    (target_dir / "proj.txt").write_text("hello world\n")
 
     with pytest.raises(FileNotFoundError, match="No files"):
         find_paired_files(str(input_dir), str(target_dir))
@@ -254,8 +242,8 @@ def test_find_paired_files_missing_files_raises_for_input(tmp_path):
 
     # save the .npy files in the directories
     # input directory is left empty for this test.
-    np.save(target_dir / "mouse_1.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(target_dir / "mouse_2.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(target_dir / "proj_1.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(target_dir / "proj_2.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
 
     with pytest.raises(FileNotFoundError, match="No files"):
         find_paired_files(str(input_dir), str(target_dir))
@@ -276,8 +264,8 @@ def test_find_paired_files_missing_files_raises_for_target(tmp_path):
     target_dir.mkdir()
 
     # save the .npy files in the directories
-    np.save(input_dir / "mouse_1.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(input_dir / "mouse_2.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(input_dir / "proj_1.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(input_dir / "proj_2.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
     # target directory is left empty for this test.
 
     with pytest.raises(FileNotFoundError, match="No files"):
@@ -301,11 +289,11 @@ def test_find_paired_files_count_mismatch_raises(tmp_path):
 
     # Save .npy files in the directories
     for i in range(3):
-        inp_file = input_dir / f"mouse_{i}.npy"
+        inp_file = input_dir / f"proj_{i}.npy"
         np.save(inp_file, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
 
     for i in range(2):
-        tg_file = target_dir / f"mouse_{i}.npy"
+        tg_file = target_dir / f"proj_{i}.npy"
         np.save(tg_file, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
 
     with pytest.raises(ValueError, match="differ"):
@@ -328,10 +316,10 @@ def test_find_paired_files_returns_sorted_pairs(tmp_path):
     target_dir.mkdir(parents=True, exist_ok=True)
 
     # Save .npy files in the directories
-    np.save(input_dir / "mouse_01.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(input_dir / "mouse_02.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(target_dir / "mouse_01.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(target_dir / "mouse_02.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(input_dir / "proj_01.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(input_dir / "proj_02.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(target_dir / "proj_01.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(target_dir / "proj_02.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
 
     input_files, target_files = find_paired_files(str(input_dir), str(target_dir))
 
@@ -339,9 +327,9 @@ def test_find_paired_files_returns_sorted_pairs(tmp_path):
     input_names = [os.path.basename(name) for name in input_files]
     target_names = [os.path.basename(name) for name in target_files]
 
-    assert input_names == ["mouse_01.npy", "mouse_02.npy"], \
+    assert input_names == ["proj_01.npy", "proj_02.npy"], \
         "Input files should be sorted by name"
-    assert target_names == ["mouse_01.npy", "mouse_02.npy"], \
+    assert target_names == ["proj_01.npy", "proj_02.npy"], \
         "Target files should be sorted by name"
 
 
@@ -360,10 +348,10 @@ def test_find_paired_files_name_mismatch_raises(tmp_path):
     target_dir.mkdir(parents=True, exist_ok=True)
 
     # Save .npy files in input and target directories while the names differ
-    np.save(input_dir / "mouse_01.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(input_dir / "mouse_02.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(target_dir / "mouse_01.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-    np.save(target_dir / "mouse_03.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(input_dir / "proj_01.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(input_dir / "proj_02.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(target_dir / "proj_01.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
+    np.save(target_dir / "proj_03.npy", np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
 
     with pytest.raises(ValueError, match="match by name"):
         find_paired_files(str(input_dir), str(target_dir))
@@ -385,8 +373,8 @@ def test_split_files_rounding_matches_hand_computed_sizes_secondhalfdecimal():
     # splitting 7 files with 0.25 yields decimal
     validation_split= 0.25 
 
-    input_files = [f"mouse_{i}.npy" for i in range(number_of_files)]
-    target_files = [f"mouse_{i}.npy" for i in range(number_of_files)]
+    input_files = [f"proj_{i}.npy" for i in range(number_of_files)]
+    target_files = [f"proj_{i}.npy" for i in range(number_of_files)]
 
     # split input and target to training set and validation set with
     # split fration of 0.25 (validation is 0.25)
@@ -411,8 +399,8 @@ def test_split_files_rounding_matches_hand_computed_sizes_firsthalfdecimal():
     # splitting 7 files with 0.2 yields decimal
     validation_split = 0.2 
 
-    input_files = [f"mouse_{i}.npy" for i in range(number_of_files)]
-    target_files = [f"mouse_{i}.npy" for i in range(number_of_files)]
+    input_files = [f"proj_{i}.npy" for i in range(number_of_files)]
+    target_files = [f"proj_{i}.npy" for i in range(number_of_files)]
 
     # split input and target to training set and validation set with
     # split fration of 0.2 (validation is 0.2)
@@ -430,8 +418,8 @@ def test_split_files_coverage():
     """
 
     # create the list of inputs and targets paths
-    input_files = [f"mouse_{i}.npy" for i in range(21)]
-    target_files = [f"mouse_{i}.npy" for i in range(21)]
+    input_files = [f"proj_{i}.npy" for i in range(21)]
+    target_files = [f"proj_{i}.npy" for i in range(21)]
 
     # split input and target to training set and validation set with split fration of 0.25 (validation is 0.25, training is 0.75)
     train_inp, train_tg, val_inp, val_tg = split_files(input_files, target_files, validation_split=0.25, seed=42)
@@ -449,8 +437,8 @@ def test_split_files_overlap():
     """
 
     # create the list of inputs and targets paths
-    input_files = [f"mouse_{i}.npy" for i in range(21)]
-    target_files = [f"mouse_{i}.npy" for i in range(21)]
+    input_files = [f"proj_{i}.npy" for i in range(21)]
+    target_files = [f"proj_{i}.npy" for i in range(21)]
 
     # split input and target to training set and validation set with split fration of 0.25 (validation is 0.25, training is 0.75)
     train_inp, train_tg, val_inp, val_tg = split_files(input_files, target_files, validation_split=0.25, seed=42)
@@ -468,8 +456,8 @@ def test_split_files_deterministic_with_seed():
     """
 
     # create the list of inputs and targets paths
-    input_files = [f"mouse_{i}.npy" for i in range(10)]
-    target_files = [f"mouse_{i}.npy" for i in range(10)]
+    input_files = [f"proj_{i}.npy" for i in range(10)]
+    target_files = [f"proj_{i}.npy" for i in range(10)]
 
     split_files_1 = split_files(input_files, target_files, validation_split=0.25, seed=42)
     split_files_2 = split_files(input_files, target_files, validation_split=0.25, seed=42)
@@ -494,9 +482,9 @@ def test_collate_batch_returns_tensor(tmp_path):
     # consider batch size is 8
     batch_size = 8
     for i in range(batch_size):
-        inp_file = input_dir / f"mouse_{i}.npy"
+        inp_file = input_dir / f"proj_{i}.npy"
         np.save(inp_file, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-        tg_file = target_dir / f"mouse_{i}.npy"
+        tg_file = target_dir / f"proj_{i}.npy"
         np.save(tg_file, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
         path_pairs.append((inp_file, tg_file))
         
@@ -524,9 +512,9 @@ def test_collate_batch_stacks_pairs(tmp_path):
     # consider batch size is 8
     batch_size = 8
     for i in range(batch_size):
-        inp_file = input_dir / f"mouse_{i}.npy"
+        inp_file = input_dir / f"proj_{i}.npy"
         np.save(inp_file, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-        tg_file = target_dir / f"mouse_{i}.npy"
+        tg_file = target_dir / f"proj_{i}.npy"
         np.save(tg_file, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
         path_pairs.append((inp_file, tg_file))
 
@@ -550,9 +538,9 @@ def test_collate_batch_casts_to_float32(tmp_path):
     target_dir.mkdir()
     
     path_pairs = []
-    path_inp = input_dir / "mouse_1.npy"
+    path_inp = input_dir / "proj_1.npy"
     np.save(path_inp, np.full(IMAGE_SHAPE, 0.5, dtype=np.float16))
-    path_tg = target_dir / "mouse_1.npy"
+    path_tg = target_dir / "proj_1.npy"
     np.save(path_tg, np.full(IMAGE_SHAPE, 0.5, dtype=np.float64))
     path_pairs.append((path_inp, path_tg))
 
@@ -583,9 +571,9 @@ def test_collate_augmented_batch_stacks_pairs(tmp_path):
     # consider batch size is 8
     batch_size = 8
     for i in range(batch_size):
-        inp_file = input_dir / f"mouse_{i}.npy"
+        inp_file = input_dir / f"proj_{i}.npy"
         np.save(inp_file, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
-        tg_file = target_dir / f"mouse_{i}.npy"
+        tg_file = target_dir / f"proj_{i}.npy"
         np.save(tg_file, np.full(IMAGE_SHAPE, 0.5, dtype=np.float32))
         path_pairs.append((inp_file, tg_file))
 
@@ -595,15 +583,28 @@ def test_collate_augmented_batch_stacks_pairs(tmp_path):
     assert targets.shape == (batch_size, 2, 300, 300), f"Unexpected targets shape: {tuple(targets.shape)}"
 
 
-@pytest.mark.parametrize("path_pairs", ALL_PATH_PAIRS)
-def test_collate_augmented_batch_acts_like_collate_batch_when_data_augmentation_is_disabled(path_pairs):
+def test_collate_augmented_batch_acts_like_collate_batch_when_data_augmentation_is_disabled(tmp_path):
     """
-    GIVEN: batch of mouse projections while data augmentation is disabled but
+    GIVEN: batch of projections while data augmentation is disabled but
            rotation and flipping has probability of 1
     WHEN: collate_augmented_batch is called
     THEN: the batch returned by collate_augmented_batch equals
           the one returned by collate_batch (it means no transformation).
     """
+
+    # create directories and files
+    input_dir =  tmp_path / "input"
+    target_dir = tmp_path / "target"
+    input_dir.mkdir()
+    target_dir.mkdir()
+
+    # random values in [0, 1], so a rotated or flipped projection differs from the original one
+    np.random.seed(42)
+    inp_file = input_dir / "proj_1.npy"
+    np.save(inp_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    tg_file = target_dir / "proj_1.npy"
+    np.save(tg_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    path_pairs = (inp_file, tg_file)
 
     path_pairs = [path_pairs]
 
@@ -622,15 +623,28 @@ def test_collate_augmented_batch_acts_like_collate_batch_when_data_augmentation_
     assert torch.equal(targets, expected_targets), \
         "The targets changed although data augmentation is disabled"
 
-@pytest.mark.parametrize("path_pairs", ALL_PATH_PAIRS)
-def test_collate_augmented_batch_acts_like_collate_batch_when_zero_probabilities(path_pairs):
+def test_collate_augmented_batch_acts_like_collate_batch_when_zero_probabilities(tmp_path):
     """
-    GIVEN: batch of mouse projections while rotation and flipping probability are 0
+    GIVEN: batch of projections while rotation and flipping probability are 0
            but data augmentation is enabled.
     WHEN: collate_augmented_batch is called.
     THEN: the batch returned by collate_augmented_batch equals
           the one returned by collate_batch (it means no transformation).
     """
+
+    # create directories and files
+    input_dir =  tmp_path / "input"
+    target_dir = tmp_path / "target"
+    input_dir.mkdir()
+    target_dir.mkdir()
+
+    # random values in [0, 1], so a rotated or flipped projection differs from the original one
+    np.random.seed(42)
+    inp_file = input_dir / "proj_1.npy"
+    np.save(inp_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    tg_file = target_dir / "proj_1.npy"
+    np.save(tg_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    path_pairs = (inp_file, tg_file)
     
     path_pair = [path_pairs]
 
@@ -646,15 +660,27 @@ def test_collate_augmented_batch_acts_like_collate_batch_when_zero_probabilities
     assert torch.equal(inputs, expected_inputs), "The inputs changed although the rotation and flipping probability is 0"
     assert torch.equal(targets, expected_targets), "The targets changed although the rotation and flipping probability is 0"
 
-@pytest.mark.parametrize("path_pair", ALL_PATH_PAIRS[:1]) 
-# only test on the first projection pair to avoid long test time since it is 100 copies of the same projection
-def test_collate_augmented_batch_rotates_expected_number_of_projections(path_pair):
+def test_collate_augmented_batch_rotates_expected_number_of_projections(tmp_path):
     """
-    GIVEN: a batch of 100 copies of one mouse projection while only rotation is enabled
+    GIVEN: a batch of 100 copies of one projection while only rotation is enabled
            with a probability of 0.25 for augmentation
     WHEN: collate_augmented_batch is called with a seeded generator
     THEN: about 25% of the projections are rotated
     """
+
+    # create directories and files
+    input_dir =  tmp_path / "input"
+    target_dir = tmp_path / "target"
+    input_dir.mkdir()
+    target_dir.mkdir()
+
+    # random values in [0, 1], so a rotated or flipped projection differs from the original one
+    np.random.seed(42)
+    inp_file = input_dir / "proj_1.npy"
+    np.save(inp_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    tg_file = target_dir / "proj_1.npy"
+    np.save(tg_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    path_pair = (inp_file, tg_file)
 
     path_pairs = [path_pair]*100  # create a batch of 100 copies of the same projection
     # does not matter which projection is used, we just want to check the share of rotated projections
@@ -679,14 +705,27 @@ def test_collate_augmented_batch_rotates_expected_number_of_projections(path_pai
 
 
 
-@pytest.mark.parametrize("path_pair", ALL_PATH_PAIRS[:1]) # only test on the first pair to avoid long test time
-def test_collate_augmented_batch_flips_about_the_expected_share_of_projections(path_pair):
+def test_collate_augmented_batch_flips_about_the_expected_share_of_projections(tmp_path):
     """
-    GIVEN: a batch of 100 copies of one mouse projection while only flipping is enabled
+    GIVEN: a batch of 100 copies of one projection while only flipping is enabled
            with a probability of 0.25 for augmentation
     WHEN: collate_augmented_batch is called with a seeded generator
     THEN: about 25% of the projections are flipped
     """
+
+    # create directories and files
+    input_dir =  tmp_path / "input"
+    target_dir = tmp_path / "target"
+    input_dir.mkdir()
+    target_dir.mkdir()
+
+    # random values in [0, 1], so a rotated or flipped projection differs from the original one
+    np.random.seed(42)
+    inp_file = input_dir / "proj_1.npy"
+    np.save(inp_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    tg_file = target_dir / "proj_1.npy"
+    np.save(tg_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    path_pair = (inp_file, tg_file)
 
     path_pair = [path_pair]
     original_inputs, _ = collate_batch(path_pair)
@@ -708,16 +747,28 @@ def test_collate_augmented_batch_flips_about_the_expected_share_of_projections(p
     assert abs(n_flipped / 100 - 0.25) < 0.15, f"Expected about 25% flipped projections, got {n_flipped}%"
 
 
-@pytest.mark.parametrize("path_pair", ALL_PATH_PAIRS[:1]) 
-# only test on the first pair to avoid long test time
-def test_collate_augmented_batch_uses_every_rotation_angle(path_pair):
+def test_collate_augmented_batch_uses_every_rotation_angle(tmp_path):
 
     """
-    GIVEN: a batch of many copies of the same mouse projection while
+    GIVEN: a batch of many copies of the same projection while
            only the rotation enabled with a probability of 1.
     WHEN: collate_augmented_batch is called with a seeded generator.
     THEN: every rotation (k=1, 2 and 3) occurs in the batch,
     """
+
+    # create directories and files
+    input_dir =  tmp_path / "input"
+    target_dir = tmp_path / "target"
+    input_dir.mkdir()
+    target_dir.mkdir()
+
+    # random values in [0, 1], so a rotated or flipped projection differs from the original one
+    np.random.seed(42)
+    inp_file = input_dir / "proj_1.npy"
+    np.save(inp_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    tg_file = target_dir / "proj_1.npy"
+    np.save(tg_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    path_pair = (inp_file, tg_file)
 
     path_pair = [path_pair]
     original_inputs, _ = collate_batch(path_pair)
@@ -748,14 +799,27 @@ def test_collate_augmented_batch_uses_every_rotation_angle(path_pair):
     assert 2 in rotations_found, "Rotation k=2 was never found in the batch"
     assert 3 in rotations_found, "Rotation k=3 was never found in the batch"
 
-@pytest.mark.parametrize("path_pair", ALL_PATH_PAIRS[:1]) # only test on the first pair to avoid long test time
-def test_collate_augmented_batch_uses_every_flip_type(path_pair):
+def test_collate_augmented_batch_uses_every_flip_type(tmp_path):
     """
     GIVEN: only the flipping enabled with a probability of 1, and a batch of 100 copies of the
-           same real projection
+           same projection
     WHEN: collate_augmented_batch is called with a seeded generator
     THEN: the horizontal, the vertical and the double flip all occur in the batch
     """
+
+    # create directories and files
+    input_dir =  tmp_path / "input"
+    target_dir = tmp_path / "target"
+    input_dir.mkdir()
+    target_dir.mkdir()
+
+    # random values in [0, 1], so a rotated or flipped projection differs from the original one
+    np.random.seed(42)
+    inp_file = input_dir / "proj_1.npy"
+    np.save(inp_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    tg_file = target_dir / "proj_1.npy"
+    np.save(tg_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    path_pair = (inp_file, tg_file)
 
     path_pairs = [path_pair]
     original_inputs, _ = collate_batch(path_pairs)
@@ -787,16 +851,28 @@ def test_collate_augmented_batch_uses_every_flip_type(path_pair):
     assert 2 in flips_found, "Flip type 2 (double flip) was never found in the batch"
 
 
-@pytest.mark.parametrize("path_pair", ALL_PATH_PAIRS[:1]) 
-# only test on the first pair to avoid long test time
-def test_collate_augmented_batch_rotation_distribution_is_uniform(path_pair):
+def test_collate_augmented_batch_rotation_distribution_is_uniform(tmp_path):
     """
-    GIVEN: a batch of many copies of the same mouse projection while
+    GIVEN: a batch of many copies of the same projection while
            the rotation enabled with a probability of 1.
     WHEN: collate_augmented_batch is called with a seeded generator
     THEN: each of the 3 possible rotations (k=1, 2, 3) occurs roughly 1/3 of the time,
           confirming the angle is chosen uniformly at random for each projection
     """
+
+    # create directories and files
+    input_dir =  tmp_path / "input"
+    target_dir = tmp_path / "target"
+    input_dir.mkdir()
+    target_dir.mkdir()
+
+    # random values in [0, 1], so a rotated or flipped projection differs from the original one
+    np.random.seed(42)
+    inp_file = input_dir / "proj_1.npy"
+    np.save(inp_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    tg_file = target_dir / "proj_1.npy"
+    np.save(tg_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    path_pair = (inp_file, tg_file)
 
     path_pair = [path_pair]
     original_inputs, _ = collate_batch(path_pair)
@@ -852,16 +928,28 @@ def test_collate_augmented_batch_rotation_distribution_is_uniform(path_pair):
                 f"Rotation k=3 occurred {proportion[3]:.2%} of the time, "
                 f"expected close to {expected_proportion:.2%}")
 
-@pytest.mark.parametrize("path_pair", ALL_PATH_PAIRS[:1]) 
-# only test on the first pair to avoid long test time
-def test_collate_augmented_batch_flip_distribution_is_uniform(path_pair):
+def test_collate_augmented_batch_flip_distribution_is_uniform(tmp_path):
     """
-    GIVEN: a batch of many copies of the same mouse projection while
+    GIVEN: a batch of many copies of the same projection while
            the flipping enabled with a probability of 1.
     WHEN: collate_augmented_batch is called with a seeded generator
     THEN: each of the 3 possible flips (horizontal, vertical, both) occurs roughly 1/3 of the time,
           confirming the flip type is chosen uniformly at random for each projection
     """
+
+    # create directories and files
+    input_dir =  tmp_path / "input"
+    target_dir = tmp_path / "target"
+    input_dir.mkdir()
+    target_dir.mkdir()
+
+    # random values in [0, 1], so a rotated or flipped projection differs from the original one
+    np.random.seed(42)
+    inp_file = input_dir / "proj_1.npy"
+    np.save(inp_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    tg_file = target_dir / "proj_1.npy"
+    np.save(tg_file, np.random.rand(*IMAGE_SHAPE).astype(np.float32))
+    path_pair = (inp_file, tg_file)
 
     path_pair = [path_pair]
     original_inputs, _ = collate_batch(path_pair)
