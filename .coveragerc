@@ -1,13 +1,10 @@
 # .coveragerc
 
 [run]
-source = libs
+source = projection_denoising_unet
 omit =
-    libs/__init__.py
-    training.py
-    predict.py
-    tests/*
-    */site-packages/*
+    */projection_denoising_unet/training.py
+    */projection_denoising_unet/predict.py
 
 [report]
 show_missing = true
