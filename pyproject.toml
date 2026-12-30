@@ -1,0 +1,51 @@
+[build-system] # the tool that builds the package (setuptools)
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "projection-denoising-unet"
+version = "1.0.0"
+description = "A PyTorch 2D U-Net for denoising dual-energy cone-beam CT projections"
+readme = "readme.md"
+requires-python = ">=3.11" # Python 3.11 or newer, because NumPy 2.4 and scikit-learn 1.8 need it
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Mohammadamin Abdoli" }]
+keywords = ["denoising", "unet", "cone-beam CT", "dual-energy", "pytorch"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+# libraries that pip installs together with the package
+dependencies = [
+    "numpy>=2.4",
+    "torch>=2.7",
+    "scikit-learn>=1.8",
+    "matplotlib>=3.11",
+]
+
+# libraries needed only to run the tests: pip install ".[test]"
+[project.optional-dependencies]
+test = [
+    "pytest>=9.1",
+    "coverage>=7.14",
+]
+
+[project.urls]
+Repository = "https://github.com/maminabd/Projection_Denoising_UNet"
+
+# commands available in the terminal after the installation
+[project.scripts] # creates the commands denoise-train and denoise-predict
+denoise-train = "projection_denoising_unet.training:main"
+denoise-predict = "projection_denoising_unet.predict:main"
+
+[tool.setuptools.packages.find] # tells setuptools that the package is inside "src"
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
