@@ -1,7 +1,7 @@
 import pytest
 import torch
 import torch.nn.functional as F
-from libs.losses import denoising_loss, gradient_loss, gaussian_window, SSIMLoss
+from projection_denoising_unet.losses import denoising_loss, gradient_loss, gaussian_window, SSIMLoss
 
 # SSIMLoss is a class, the tests below call an instance with the default settings
 # (window_size=5, sigma=1.5) like a function: ssim_loss(prediction, target).

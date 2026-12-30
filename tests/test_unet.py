@@ -1,6 +1,6 @@
 
 import torch
-from libs.unet import ResBlock, UNet
+from projection_denoising_unet.unet import ResBlock, UNet
 import torch.nn.functional as F
 import math
 

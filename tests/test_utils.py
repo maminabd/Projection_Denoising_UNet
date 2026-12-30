@@ -3,7 +3,7 @@ import torch
 import pytest
 import torch.nn as nn
 import torch.optim as optim
-from libs.utils import (absolute_difference, mean_absolute_difference,
+from projection_denoising_unet.utils import (absolute_difference, mean_absolute_difference,
                         load_checkpoint, save_checkpoint)
 
 

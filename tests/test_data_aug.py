@@ -1,5 +1,5 @@
 import torch
-from libs.data_augmentation import rotation_augmentation, flipping_augmentation
+from projection_denoising_unet.data_augmentation import rotation_augmentation, flipping_augmentation
 import pytest
 
 # define the rotation angles parameter for the tests

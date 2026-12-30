@@ -2,7 +2,7 @@
 import os
 import numpy as np
 import pytest
-from libs.dataset import (check_files, find_paired_files, split_files, 
+from projection_denoising_unet.dataset import (check_files, find_paired_files, split_files, 
                           collate_batch, collate_augmented_batch)
 import torch
 import random
