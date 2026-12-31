@@ -1,5 +1,5 @@
 ## Projection_Denoising_UNet
-This repository provides a PyTorch implementation of a 2D U-Net for denoising dual-energy cone-beam CT projections in the low-energy and high-energy channels.
+This repository provides a PyTorch implementation of a 2D U-Net for denoising dual-energy cone-beam CT projections in the low-energy and high-energy channels. It is an installable Python package that can be used from the terminal or imported in Python.
 
 - [Projection Denoising UNet](#projection_denoising_unet)
   - [Overview](#overview)
@@ -32,63 +32,87 @@ Projection Denoising UNet is composed of scripts and modules:
 - Scripts train the model and make predictions with it.
 - Modules define the dataset, the model, the losses and the helper functions in PyTorch.
 
-**Script:**
+**Scripts:**
 
-All scripts are located in the [main directory](./)
+The scripts are part of the [package](./src/projection_denoising_unet). Each one has its own command, which is available in the terminal after the installation.
 
-| Scripts | Description |
-|:----------:|:----------------|
-| [training](./training.py) | Trains the model with the downloaded input and target projections, and the given number of epochs, batch size, learning rate regime and some other hyperparameters.<br>• Saves the best model based on improvement of validation loss<br>• Makes a log file of loss values during training<br>• Saves a plot of the loss history and learning rate per epoch |
-| [predict](./predict.py) | Denoises noisy projections with a trained model and compares them with the ground truth.<br>• Saves the denoised projections as `.npy` files<br>• Saves a comparison picture for each projection<br>• Prints the mean absolute difference between the denoised and the ground truth projections for the LE and HE channels |
+| Script | Command | Description |
+|:----------:|:----------:|:----------------|
+| [training](./src/projection_denoising_unet/training.py) | `denoise-train` | Trains the model with the downloaded input and target projections, and the given number of epochs, batch size, learning rate regime and some other hyperparameters.<br>• Saves the best model based on improvement of validation loss<br>• Makes a log file of loss values during training<br>• Saves a plot of the loss history and learning rate per epoch |
+| [predict](./src/projection_denoising_unet/predict.py) | `denoise-predict` | Denoises noisy projections with a trained model and compares them with the ground truth.<br>• Saves the denoised projections as `.npy` files<br>• Saves a comparison picture for each projection<br>• Prints the mean absolute difference between the denoised and the ground truth projections for the LE and HE channels |
 
 **Modules:**
 
-All modules are located in the [libraries folder](./libs)
+All modules are located in the [package folder](./src/projection_denoising_unet)
 
 | **Module** | **Description** |
 |:----------|:---------------|
-| [dataset](libs/dataset.py) | Checks the data files and loads input/target projection pairs, train/validation split, create a batch of projections|
-| [unet](libs/unet.py) | The main UNet architecture built by residual blocks (ResBlock). The UNet consists of an encoder, a bottleneck and a decoder. The encoder has 4 levels (32, 64, 128 and 256 channels) then the bottleneck (512 channels) is the deepest level of the UNet. The decoder mirrors the encoder, it has 4 levels (256, 128, 64 and 32 channels). There are skip connections concatenate the encoder features of each level to correspounding decoder. And Dropout layers are used in the deeper levels to reduce overfitting.|
-| [utils](libs/utils.py) | Helper functions: device setup (use cuda or cpu), save/load checkpoints, plot histories, calculate the absolute differences between denoised and ground truth projections, plot comparisons of projections  |
-| [losses](libs/losses.py) | Contains all loss functions and the denoising loss that combines all 3 loss components together:<br>• `SSIMLoss`: a class of the SSIM loss [3], 1 - SSIM, which captures structural differences between the predicted and target projections. It uses a Gaussian window (built by the `gaussian_window` function) with the given `window_size` and `sigma`, e.g. `SSIMLoss(window_size=3)(prediction, target)`<br>• `gradient_loss`: edge-preserving loss, the MSE between the gradients of the predicted and target projections<br>• `denoising_loss`: the weighted sum of the MAE, the SSIM loss (3x3 window) and the gradient loss |
-| [data augmentation](libs/data_augmentation.py) | Contains the geometrical transformations (rotating and flipping functions) used for data augmentation. Data augmentation is applied only in the training process (not in validation) to expand the training dataset and reduce the risk of overfitting.|
+| [dataset](./src/projection_denoising_unet/dataset.py) | Checks the data files and loads input/target projection pairs, train/validation split, create a batch of projections|
+| [unet](./src/projection_denoising_unet/unet.py) | The main UNet architecture built by residual blocks (ResBlock). The UNet consists of an encoder, a bottleneck and a decoder. The encoder has 4 levels (32, 64, 128 and 256 channels) then the bottleneck (512 channels) is the deepest level of the UNet. The decoder mirrors the encoder, it has 4 levels (256, 128, 64 and 32 channels). There are skip connections concatenate the encoder features of each level to correspounding decoder. And Dropout layers are used in the deeper levels to reduce overfitting.|
+| [utils](./src/projection_denoising_unet/utils.py) | Helper functions: device setup (use cuda or cpu), save/load checkpoints, plot histories, calculate the absolute differences between denoised and ground truth projections, plot comparisons of projections  |
+| [losses](./src/projection_denoising_unet/losses.py) | Contains all loss functions and the denoising loss that combines all 3 loss components together:<br>• `SSIMLoss`: a class of the SSIM loss [3], 1 - SSIM, which captures structural differences between the predicted and target projections. It uses a Gaussian window (built by the `gaussian_window` function) with the given `window_size` and `sigma`, e.g. `SSIMLoss(window_size=3)(prediction, target)`<br>• `gradient_loss`: edge-preserving loss, the MSE between the gradients of the predicted and target projections<br>• `denoising_loss`: the weighted sum of the MAE, the SSIM loss (3x3 window) and the gradient loss |
+| [data augmentation](./src/projection_denoising_unet/data_augmentation.py) | Contains the geometrical transformations (rotating and flipping functions) used for data augmentation. Data augmentation is applied only in the training process (not in validation) to expand the training dataset and reduce the risk of overfitting.|
 
 Here is the directory structure of the repository:
 
-- [training.py](./training.py)
-- [predict.py](./predict.py)
+- [src](./src)
+
+  - [projection_denoising_unet](./src/projection_denoising_unet) # the Python package
+
+    - [_ _init_ _.py](./src/projection_denoising_unet/__init__.py)
+    - [training.py](./src/projection_denoising_unet/training.py)
+    - [predict.py](./src/projection_denoising_unet/predict.py)
+    - [data_augmentation.py](./src/projection_denoising_unet/data_augmentation.py)
+    - [dataset.py](./src/projection_denoising_unet/dataset.py)
+    - [losses.py](./src/projection_denoising_unet/losses.py)
+    - [unet.py](./src/projection_denoising_unet/unet.py)
+    - [utils.py](./src/projection_denoising_unet/utils.py)
 
 - [tests](./tests)
 
-  - [test_data_aug.py](tests/test_data_aug.py)
-  - [test_dataset.py](tests/test_dataset.py)
-  - [test_losses.py](tests/test_losses.py)
-  - [test_utils.py](tests/test_utils.py)
-  - [test_unet.py](tests/test_unet.py)
+   - [test_data_aug.py](./tests/test_data_aug.py)
+   - [test_dataset.py](./tests/test_dataset.py)
+   - [test_losses.py](./tests/test_losses.py)
+   - [test_utils.py](./tests/test_utils.py)
+   - [test_unet.py](./tests/test_unet.py)
 
-- [libraries](./libs)
-  - [data_augmentation.py](./libs/data_augmentation.py)
-  - [dataset.py](./libs/dataset.py)
-  - [losses.py](./libs/losses.py)
-  - [unet.py](./libs/unet.py)
-  - [utils.py](./libs/utils.py)
+- [pyproject.toml](./pyproject.toml) # package metadata, dependencies and commands
+
+- [run_tests_coverage.sh](./run_tests_coverage.sh)
+
+- [.coveragerc](./.coveragerc)
+
+
+
+```
+Projection_Denoising_UNet/
+├── .github/workflows/ci.yml        # CI pipeline (GitHub Actions)
+├── src/projection_denoising_unet/  # the Python package
+│   ├── __init__.py
+│   ├── data_augmentation.py
+│   ├── dataset.py
+│   ├── losses.py
+│   ├── predict.py
+│   ├── training.py
+│   ├── unet.py
+│   └── utils.py
+├── tests/
+│   ├── test_data_aug.py
+│   ├── test_dataset.py
+│   ├── test_losses.py
+│   ├── test_package.py
+│   ├── test_unet.py
+│   └── test_utils.py
+├── .coveragerc                     # coverage configuration
+├── pyproject.toml                  # package metadata, dependencies and commands
+├── run_tests_coverage.sh
+└── readme.md
+```
+
 
 ---
 ### Installation & Setup
-In order to use this project, navigate to the directory where you want to build the project:
-
-```bash
-cd /path/to/my_projects_folder
-```
-
-and clone the repository there:
-
-```bash
-git clone https://github.com/maminabd/Projection_Denoising_UNet.git
-```
-
-Next, create a virtual environment dedicated for the project. You can create it either in the folder where you cloned the project, or
-you can open a new terminal (cmd on Windows, bash on Linux) that starts from `c:/users/user_name` or `home/user_name` and create the environment there. Create the environment by using:
+In order to use this project, create a virtual environment dedicated for the project, in any folder you like:
 
 ```bash
 python -m venv denoising_env
@@ -108,27 +132,57 @@ denoising_env\Scripts\activate
 source denoising_env/bin/activate
 ```
 
-Finally, go to the project directory:
+Now install the package in one of the following two ways.
+
+**1. Only to use the package**, install it directly from GitHub:
 
 ```bash
-cd Projection_Denoising_UNet
+pip install git+https://github.com/maminabd/Projection_Denoising_UNet.git
 ```
 
-Install the required dependencies of this project listed in [requirements.txt](https://github.com/maminabd/Projection_Denoising_UNet/blob/main/requirements.txt) by using this command:
+**2. To modify the code or run the tests**, clone the repository and install it in editable mode with the test dependencies:
 
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/maminabd/Projection_Denoising_UNet.git
+cd Projection_Denoising_UNet
+pip install -e ".[test]"
+```
+
+In both cases, the dependencies (NumPy, PyTorch, scikit-learn and Matplotlib) are installed automatically. They are listed with their minimum versions in [pyproject.toml](./pyproject.toml).
+
+To check the installation, run:
+
+```bash
+denoise-train --help
+denoise-predict --help
 ```
 
 For the next sessions of working with the project, you only need to activate the environment again, from any directory, by using the path to its `activate` file.
 
-The minimum versions of the libraries are written in [requirements.txt](./requirements.txt); the project was developed and tested with Python 3.11 on Linux and Windows 11. Once all the dependencies have been installed, the environment is ready to be used for this project.
+---
+### Usage in Python
+The model and the losses can be imported directly from the package:
+
+```python
+import torch
+from projection_denoising_unet import UNet, denoising_loss
+
+model = UNet(in_channels=2, out_channels=2)
+
+noisy = torch.rand(1, 2, 300, 300)   # (batch, channels, height, width)
+target = torch.rand(1, 2, 300, 300)
+
+denoised = model(noisy)              # same shape as the input
+loss = denoising_loss(denoised, target)
+```
+
+The other functions can be imported from their modules, e.g. `from projection_denoising_unet.dataset import find_paired_files`.
 
 ---
 ### Testing
-The tests are in the [tests](./tests/) directory. Each file tests the module with the corresponding name in [libs](./libs). They are written with [pytest](https://docs.pytest.org/), which is already installed via requirements.txt, and they do not require a GPU. The tests create the simple synthetic data it needs and in some cases they generate the files they need in a temporary directory
+The tests are in the [tests](./tests/) directory. Each file tests the module with the corresponding name in [package](./src/projection_denoising_unet). They are written with [pytest](https://docs.pytest.org/), which is already installed via requirements.txt, and they do not require a GPU. The tests create the simple synthetic data it needs and in some cases they generate the files they need in a temporary directory.
 
-To run the whole group of tests from the main repository root you need to execute:
+The package has to be installed with the test dependencies (`pip install -e ".[test]"`, see [Installation & Setup](#installation--setup)). To run the whole group of tests from the main repository root you need to execute:
 
 ```bash
 cd Projection_Denoising_UNet
@@ -176,10 +230,10 @@ For training the UNet model, a dataset containing 2 subfolders, "input" and "tar
 
 ---
 ### Training
-When the dataset is ready, we can train the model with the [training script](./training.py). The path to the training_dataset directory is required.
+When the dataset is ready, we can train the model with the `denoise-train` command, which runs the [training script](./src/projection_denoising_unet/training.py). The path to the training_dataset directory is required.
 
 ```bash
-python training.py --dataset /path/to/training_dataset
+denoise-train --dataset /path/to/training_dataset
 ```
 
 You can also set the following training hyperparameters or options:
@@ -196,7 +250,7 @@ You can also set the following training hyperparameters or options:
 
 - Check if the dataset is valid for training (--check_dataset). If you omit this option, the code skips checking the dataset (default), and if you add --check_dataset with any variable e.g. --check_dataset 1, it runs the check_dataset which may take some time. If check_dataset confirms the dataset for the first training, --check_dataset can be omitted for subsequent trainings.
 
-Run `python training.py --help` to see the full list of training options.
+Run `denoise-train --help` to see the full list of training options.
 
 
 Here are some examples for training:
@@ -204,33 +258,33 @@ Here are some examples for training:
 For the first training:
 
 ```bash
-python training.py --dataset /path/to/training_dataset --check_dataset 1
+denoise-train --dataset /path/to/training_dataset --check_dataset 1
 ```
 
 To continue training from a checkpointed model:
 
 ```bash
-python training.py --dataset /path/to/training_dataset --epochs 300 --resume /path/to/pre_trained.pth
+denoise-train --dataset /path/to/training_dataset --epochs 300 --resume /path/to/pre_trained.pth
 ```
 
 To monitor save the results of training more frequently, you can set lower values for plot_every and save_model_every.
 
 
 ```bash
-python training.py --dataset /path/to/training_dataset --plot_every 5 --save_model_every 10
+denoise-train --dataset /path/to/training_dataset --plot_every 5 --save_model_every 10
 ```
 
-The remaining settings (learning rate, scheduler parameters and validation fraction) are constants at the top of [training.py](./training.py). The random seeds are fixed (`SEED` in [training.py](training.py)), so a training is replicable.
+The remaining settings (learning rate, scheduler parameters and validation fraction) are constants at the top of [training.py](./src/projection_denoising_unet/training.py). The random seeds are fixed (`SEED` in [training.py](./src/projection_denoising_unet/training.py)), so a training is replicable.
 
 ---
 ### Prediction
-Once a UNet model with is trained, we can use it to denoise any unseen mouse projections with the same Poisson noise that the training dataset projections have. To do so, run the [predict script](./predict.py), which requires path to the folder of noisy projections, path to the folder of the corresponding noiseless ground truth for the evaluation and path to the trained model file (.pth). The following command denoises projection samples located in a directory by using a pre-trained model.
+Once a UNet model is trained, we can use it to denoise any unseen mouse projections with the same Poisson noise that the training dataset projections have. To do so, use the `denoise-predict` command, which runs the [predict script](./src/projection_denoising_unet/predict.py). It requires path to the folder of noisy projections, path to the folder of the corresponding noiseless ground truth for the evaluation and path to the trained model file (.pth). The following command denoises projection samples located in a directory by using a pre-trained model.
 
 ```bash
-python predict.py --noisy /path/to/noisy_projs --groundtruth /path/to/groundtruth --model /path/to/pre_trained.pth
+denoise-predict --noisy /path/to/noisy_projs --groundtruth /path/to/groundtruth --model /path/to/pre_trained.pth
 ```
 
-The [predict.py](./predict.py) saves the denoised projections in the output directory and also compares the denoised projections with the noiseless ones and saves the comparison results as a picture. For this, you can also set the directory where denoised `.npy` files and the comparison pictures are saved by using `--output`  (default: `--output ./predicted_results`).
+The [predict.py](./src/projection_denoising_unet/predict.py) saves the denoised projections in the output directory and also compares the denoised projections with the noiseless ones and saves the comparison results as a picture. For this, you can also set the directory where denoised `.npy` files and the comparison pictures are saved by using `--output`  (default: `--output ./predicted_results`).
 
 ---
 #### Prediction Results
@@ -248,7 +302,7 @@ The projections are normalized to the `[0, 1]` range, so these values are very s
 ---
 #### Example Output
 
-Below is a sample output of [predict.py](./predict.py). It shows the denoised projection of a mouse (second column) for both the low energy (top row) and high energy (bottom row) channels, along with the given noisy projection (first column), the ground truth projection which is noiseless (third column) and the absolute difference map (fourth column).
+Below is a sample output of [predict.py](./src/projection_denoising_unet/predict.py). It shows the denoised projection of a mouse (second column) for both the low energy (top row) and high energy (bottom row) channels, along with the given noisy projection (first column), the ground truth projection which is noiseless (third column) and the absolute difference map (fourth column).
 
 <p align="center">
   <img src="./sample_comparison.png" alt="Denoised Mouse Projection Example" width="100%"/>
